@@ -249,6 +249,7 @@ func buildServer(authMgr *auth.AuthManager, client kiroclient.Client, cfg config
 		server.WithKeepAliveInterval(cfg.KeepAliveInterval),
 		server.WithEmptyRetry(cfg.EmptyRetryMode, cfg.EmptyRetryDelay),
 		server.WithMaxRequestBody(cfg.MaxRequestBody),
+		server.WithUsageRegion(cfg.KiroAPIRegion),
 	}
 	if webSearch != nil {
 		opts = append(opts, server.WithWebSearch(webSearch, cfg.WebSearch.MaxResults))

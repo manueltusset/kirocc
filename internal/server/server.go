@@ -7,6 +7,7 @@ import (
 	messagesapp "github.com/d-kuro/kirocc/internal/app/messages"
 	"github.com/d-kuro/kirocc/internal/config"
 	"github.com/d-kuro/kirocc/internal/kiroclient"
+	"github.com/d-kuro/kirocc/internal/kirousage"
 	"github.com/d-kuro/kirocc/internal/tracing"
 	"github.com/d-kuro/kirocc/internal/websearch"
 )
@@ -56,6 +57,12 @@ func WithMaxRequestBody(limit int64) ServerOption {
 	return func(s *Server) { s.maxRequestBody = limit }
 }
 
+// WithUsageRegion pins the control-plane region used by GET /kiro/usage,
+// mirroring -kiro-api-region.
+func WithUsageRegion(region string) ServerOption {
+	return func(s *Server) { s.usageRegion = region }
+}
+
 // Server is the HTTP server for the kirocc proxy.
 type Server struct {
 	apiKey              string
@@ -68,6 +75,8 @@ type Server struct {
 	maxRequestBody      int64
 	webSearch           websearch.Provider
 	webSearchMaxResults int
+	usageRegion         string
+	usage               *usageCache
 	mux                 *http.ServeMux
 	messages            *messagesapp.Service
 }
@@ -89,6 +98,7 @@ func New(authMgr messagesapp.TokenGetter, apiKey string, client kiroclient.Clien
 		messagesapp.WithEmptyRetry(s.emptyRetryMode, s.emptyRetryDelay),
 		messagesapp.WithWebSearch(s.webSearch, s.webSearchMaxResults),
 	)
+	s.usage = &usageCache{tokens: authMgr, client: kirousage.New(), regionOverride: s.usageRegion, now: time.Now}
 	s.registerRoutes()
 	return s
 }
@@ -105,6 +115,7 @@ func (s *Server) Handler() http.Handler {
 func (s *Server) registerRoutes() {
 	s.mux.HandleFunc("GET /health", s.handleHealth)
 	s.mux.HandleFunc("GET /v1/models", s.handleModels)
+	s.mux.HandleFunc("GET /kiro/usage", s.handleUsage)
 	s.mux.HandleFunc("POST /v1/messages/count_tokens", s.messages.HandleCountTokens)
 	s.mux.HandleFunc("POST /v1/messages", s.messages.HandleMessages)
 }
