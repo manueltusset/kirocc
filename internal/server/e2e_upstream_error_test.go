@@ -3,7 +3,6 @@ package server
 import (
 	"context"
 	"encoding/json/v2"
-	"io"
 	"net/http"
 	"strings"
 	"testing"
@@ -56,15 +55,6 @@ func assertErrorBody(t *testing.T, body, wantType, wantMessage string) {
 	if payload.Error.Message != wantMessage {
 		t.Errorf("error.message = %q, want %q", payload.Error.Message, wantMessage)
 	}
-}
-
-func readAll(t *testing.T, resp *http.Response) string {
-	t.Helper()
-	body, err := io.ReadAll(resp.Body)
-	if err != nil {
-		t.Fatal(err)
-	}
-	return string(body)
 }
 
 func TestE2E_UpstreamInvalidModel_NonStreaming(t *testing.T) {
